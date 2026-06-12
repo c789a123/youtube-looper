@@ -64,6 +64,7 @@ function loadVideo(videoId) {
 
     if (player) {
         player.loadVideoById(videoId);
+        enableControls();
     } else {
         player = new YT.Player('player', {
             height: '100%',
@@ -106,8 +107,8 @@ function onPlayerStateChange(event) {
 
 function enableControls() {
     btnPlayPause.disabled = false;
-    btnMark.disabled = false;
-    btnClear.disabled = false;
+    btnMark.disabled = (activeLoop !== null);
+    btnClear.disabled = (activeLoop === null);
 }
 
 // Logic Functions
@@ -155,8 +156,13 @@ function handleMark() {
 }
 
 function clearLoop() {
+    if (activeLoop && player) {
+        player.seekTo(activeLoop.end, true);
+        player.playVideo();
+    }
     activeLoop = null;
     showStatus("Looping Cleared");
+    enableControls();
     renderLoops();
 }
 
@@ -177,6 +183,7 @@ function activateLoop(id) {
         player.seekTo(loop.start, true);
         player.playVideo();
         showStatus(`Looping: ${formatTime(loop.start)} - ${formatTime(loop.end)}`);
+        enableControls();
         renderLoops();
     }
 }
@@ -228,6 +235,20 @@ window.cancelEdit = function() {
     editingLoopId = null;
     tempLoopState = null;
     renderLoops();
+};
+
+window.deleteLoop = function(id, event) {
+    event.stopPropagation();
+    if (confirm("Are you sure you want to delete this loop?")) {
+        loops = loops.filter(l => l.id !== id);
+        saveLoopsToAPI();
+        if (activeLoop && activeLoop.id === id) {
+            clearLoop();
+        } else {
+            renderLoops();
+        }
+        showStatus("Loop Deleted");
+    }
 };
 
 // API Interactions (Replaces LocalStorage)
@@ -309,7 +330,10 @@ function renderLoops() {
             li.innerHTML = `
                 <div class="loop-title">Loop ${index + 1}</div>
                 <div class="loop-time">${formatTime(loop.start)} - ${formatTime(loop.end)}</div>
-                <button class="edit-btn" onclick="startEdit('${loop.id}', event)">Edit</button>
+                <div class="loop-actions">
+                    <button class="action-btn delete-btn" onclick="deleteLoop('${loop.id}', event)">Delete</button>
+                    <button class="action-btn edit-btn" onclick="startEdit('${loop.id}', event)">Edit</button>
+                </div>
             `;
             li.onclick = () => activateLoop(loop.id);
         }
@@ -386,9 +410,13 @@ document.addEventListener('keydown', (e) => {
         togglePlayPause();
     } else if (e.code === 'KeyM') {
         e.preventDefault();
-        handleMark();
+        if (!btnMark.disabled) {
+            handleMark();
+        }
     } else if (e.code === 'Escape') {
         e.preventDefault();
-        clearLoop();
+        if (!btnClear.disabled) {
+            clearLoop();
+        }
     }
 });
