@@ -1,5 +1,7 @@
 # YouTube Looper
 
+This app is developped with antigravity. I use it to help me learn French.
+
 YouTube Looper is a locally hosted web application designed to help you study foreign languages (or anything else) by isolating and endlessly looping specific sections of YouTube videos.
 
 ## Features
